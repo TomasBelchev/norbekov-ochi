@@ -1,6 +1,6 @@
 // Норбеков Очи — service worker
 // index.html: network-first (updates arrive on the next open), static files: cache-first.
-const CACHE_NAME = 'norbekov-eyes-v2';
+const CACHE_NAME = 'norbekov-eyes-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

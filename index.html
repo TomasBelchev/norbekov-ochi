@@ -364,15 +364,8 @@
       <div class="card">
         <label class="toggle-row">
           <div>
-            <div class="toggle-label">Гласов гид (БГ)</div>
-            <div class="toggle-sub">Обявява всяко упражнение и паузите</div>
-          </div>
-          <span class="switch"><input type="checkbox" id="toggle-voice" /><span class="slider"></span></span>
-        </label>
-        <label class="toggle-row">
-          <div>
             <div class="toggle-label">Ритъм по време на упражнението</div>
-            <div class="toggle-sub">Тихи сигнали и „горе… долу“ в темпото на точката</div>
+            <div class="toggle-sub">Тон на всяко движение: висок = горе, нисък = долу, ляво/дясно ухо = посока</div>
           </div>
           <span class="switch"><input type="checkbox" id="toggle-rhythm" /><span class="slider"></span></span>
         </label>
@@ -391,7 +384,6 @@
           <span class="switch"><input type="checkbox" id="toggle-haptic" /><span class="slider"></span></span>
         </label>
       </div>
-      <div class="note" id="voice-note"></div>
     </section>
 
     <!-- EXERCISES -->
@@ -444,6 +436,11 @@
       <input type="file" id="import-file" accept="application/json,.json" hidden />
       <p class="hint">Историята е само на този телефон. Пази си копие с „Експорт“ — ако браузърът се изчисти, го връщаш с „Импорт“ (сесиите се добавят, без повторения).</p>
       <button class="btn-danger-ghost" id="btn-reset-data" type="button">Нулирай историята</button>
+      <div id="app-row" hidden>
+        <div class="section-label" style="margin-top:22px">Приложение</div>
+        <button class="btn-sec" id="btn-update" type="button" style="width:100%">Провери за нова версия</button>
+        <p class="hint" id="app-version"></p>
+      </div>
     </section>
 
     <!-- NAV -->
@@ -530,7 +527,8 @@
     const UA = navigator.userAgent || '';
     const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const IS_ANDROID = /Android/i.test(UA);
-    const CAN_VIBRATE = typeof navigator.vibrate === 'function' && !IS_IOS;
+    const NATIVE = (typeof window.NativeApp === 'object' && window.NativeApp) || null; // Android APK bridge
+    const CAN_VIBRATE = !!NATIVE || (typeof navigator.vibrate === 'function' && !IS_IOS);
 
     // ---------- Exercises ----------
     // Motion is described either by waypoints (word -> move -> hold) or by a continuous curve.
@@ -539,38 +537,30 @@
     const EXERCISES = [
       { id: 'vertical', name: 'Нагоре – Надолу', base: 30, unit: 5, seg: 2.5, kind: 'way',
         pts: [ { x: 0, y: -1, cue: 'горе', tone: 'up' }, { x: 0, y: 1, cue: 'долу', tone: 'down' } ],
-        instr: 'Движи само очите плавно нагоре и надолу. Главата остава неподвижна.',
-        voice: 'Нагоре и надолу. Движи само очите, плавно, без да местиш главата.' },
+        instr: 'Движи само очите плавно нагоре и надолу. Главата остава неподвижна.' },
       { id: 'horizontal', name: 'Наляво – Надясно', base: 30, unit: 5, seg: 2.5, kind: 'way',
         pts: [ { x: -1, y: 0, cue: 'наляво', tone: 'left' }, { x: 1, y: 0, cue: 'надясно', tone: 'right' } ],
-        instr: 'Поглед максимално вляво, после вдясно — без напрежение.',
-        voice: 'Наляво и надясно. Плавно към едното ухо, после към другото.' },
+        instr: 'Поглед максимално вляво, после вдясно — без напрежение.' },
       { id: 'butterfly', name: 'Пеперуда', base: 40, unit: 20, seg: 2.5, kind: 'way', mirror: true,
         pts: [ { x: -D, y: D, cue: 'долу вляво', tone: 'downleft' }, { x: D, y: -D, cue: 'горе вдясно', tone: 'upright' },
                { x: D, y: D, cue: 'долу вдясно', tone: 'downright' }, { x: -D, y: -D, cue: 'горе вляво', tone: 'upleft' } ],
-        instr: 'Диагонали: долу-ляво, горе-дясно, долу-дясно, горе-ляво. На половината — обратно.',
-        voice: 'Пеперуда. Очертавай диагонали с очите. На половината посоката се сменя.' },
+        instr: 'Диагонали: долу-ляво, горе-дясно, долу-дясно, горе-ляво. На половината — обратно.' },
       { id: 'infinity', name: 'Осмица (∞)', base: 40, unit: 16, period: 8, kind: 'infinity',
-        instr: 'Рисувай легнала осмица с максимална амплитуда. На половината — обратно.',
-        voice: 'Легнала осмица. Рисувай знака за безкрайност с очите. На половината посоката се сменя.' },
+        instr: 'Рисувай легнала осмица с максимална амплитуда. На половината — обратно.' },
       { id: 'circle', name: 'Циферблат', base: 40, unit: 20, period: 10, kind: 'circle',
-        instr: 'Бавен голям кръг по часовниковата стрелка. На половината — обратно.',
-        voice: 'Голям кръг. Върти бавно по часовниковата стрелка, на половината — обратно.' },
+        instr: 'Бавен голям кръг по часовниковата стрелка. На половината — обратно.' },
       { id: 'nose', name: 'Към носа и напред', base: 30, unit: 12, seg: 3, kind: 'way',
         pts: [ { x: 0, y: 0.55, s: 0.6, cue: 'към носа', tone: 'down' }, { x: 0, y: 0, s: 1.5, cue: 'напред', tone: 'far' },
                { x: 0, y: -0.55, s: 0.6, cue: 'между веждите', tone: 'up' }, { x: 0, y: 0, s: 1.5, cue: 'напред', tone: 'far' } ],
-        instr: 'Към върха на носа → напред в далечината → между веждите → напред.',
-        voice: 'Към върха на носа, после напред в далечината, после между веждите.' },
+        instr: 'Към върха на носа → напред в далечината → между веждите → напред.' },
       { id: 'focus', name: 'Близко – Далечно', base: 45, unit: 6, seg: 3, kind: 'way',
         pts: [ { x: 0, y: 0, s: 2.3, cue: 'близко', tone: 'near' }, { x: 0, y: 0, s: 0.45, cue: 'далече', tone: 'far' } ],
-        instr: 'Гледай палеца си на 30 см (3 сек), после далечен обект през прозореца (3 сек).',
-        voice: 'Близко и далечно. Погледни палеца си, после далеч през прозореца.' },
+        instr: 'Гледай палеца си на 30 см (3 сек), после далечен обект през прозореца (3 сек).' },
       { id: 'palming', name: 'Палминг (почивка)', base: 120, unit: 1, min: 60, kind: 'palming',
-        instr: 'Разтрий длани да се затоплят, затвори очи и ги покрий без натиск. Дишай спокойно.',
-        voice: 'Палминг. Затопли дланите, затвори очи и ги покрий, без да натискаш. Дишай спокойно.' }
+        instr: 'Разтрий длани да се затоплят, затвори очи и ги покрий без натиск. Дишай спокойно.' }
     ];
     const BLINK_STEP = { id: 'blink', name: 'Мигай бързо', kind: 'blink', isBlink: true, fixed: 6,
-      instr: 'Отпусни очите и мигай леко и бързо като крила на пеперуда.', voice: 'Мигай бързо и леко.' };
+      instr: 'Отпусни очите и мигай леко и бързо като крила на пеперуда.' };
 
     const MODES = {
       full:    { label: 'Пълен Норбеков',   ids: ['vertical', 'horizontal', 'butterfly', 'infinity', 'circle', 'nose', 'focus', 'palming'] },
@@ -582,7 +572,7 @@
 
     // ---------- Storage (same key as v1, settings migrated) ----------
     const STORAGE_KEY = 'norbekov_pwa_data_v1';
-    const DEFAULT_SETTINGS = { voice: true, sound: true, haptic: true, rhythm: true, speed: 1, mode: 'full' };
+    const DEFAULT_SETTINGS = { sound: true, haptic: true, rhythm: true, speed: 1, mode: 'full' }; // old 'voice' setting is ignored
     let data = loadData();
 
     function loadData() {
@@ -635,8 +625,7 @@
       const ids = MODES[modeKey].ids;
       const list = [];
       if (modeKey === 'palming') {
-        list.push({ ...BLINK_STEP, fixed: 15, name: 'Бързо мигане', instr: 'Мигай леко и бързо 15 секунди, за да отпуснеш клепачите.',
-          voice: 'Мигай леко и бързо, за да отпуснеш клепачите.' });
+        list.push({ ...BLINK_STEP, fixed: 15, name: 'Бързо мигане', instr: 'Мигай леко и бързо 15 секунди, за да отпуснеш клепачите.' });
       }
       ids.forEach((id, idx) => {
         const ex = EXERCISES.find(e => e.id === id);
@@ -715,88 +704,20 @@
     };
     function tick(kind) {
       const t = TICKS[kind]; if (!t) return;
-      tone(t.f, { dur: 0.16, gain: 0.07, type: 'triangle', pan: t.pan });
+      tone(t.f, { dur: 0.24, gain: 0.12, type: 'triangle', pan: t.pan });
     }
     function vibrate(pattern) {
       if (!data.settings.haptic || !CAN_VIBRATE || muted) return;
-      try { navigator.vibrate(pattern); } catch (e) {}
+      try {
+        if (NATIVE) NATIVE.vibrate(JSON.stringify(Array.isArray(pattern) ? pattern : [pattern]));
+        else navigator.vibrate(pattern);
+      } catch (e) {}
     }
-
-    // ---------- Speech ----------
-    const Speech = {
-      ok: 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
-      voice: null, listed: false, token: 0, keepAlive: null,
-      init() {
-        if (!this.ok) return;
-        const pick = () => {
-          const vs = speechSynthesis.getVoices() || [];
-          if (!vs.length) return;
-          this.listed = true;
-          this.voice = vs.find(v => /^bg([-_]|$)/i.test(v.lang) && v.localService) || vs.find(v => /^bg([-_]|$)/i.test(v.lang)) || null;
-          renderVoiceNote();
-        };
-        pick();
-        if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pick);
-        else speechSynthesis.onvoiceschanged = pick;
-      },
-      // No Bulgarian voice listed -> a foreign voice would mangle Cyrillic, so stay silent (tones still work).
-      usable() { return this.ok && data.settings.voice && !muted && !(this.listed && !this.voice); },
-      waiting: false,
-      busy() { return this.ok && (this.waiting || speechSynthesis.speaking || speechSynthesis.pending); },
-      // Short utterances: iOS/Android may cut long ones. (No regex lookbehind: it breaks iOS < 16.4.)
-      chunks(text) {
-        const sentences = text.match(/[^.!?…]+[.!?…]*/g) || [text];
-        const out = [];
-        for (const s of sentences) {
-          if (s.length <= 120) { out.push(s); continue; }
-          const parts = s.split(/,\s+/);
-          parts.forEach((p, i) => out.push(i < parts.length - 1 ? p + ',' : p));
-        }
-        return out.map(s => s.trim()).filter(Boolean);
-      },
-      say(text, { interrupt = true } = {}) {
-        if (!this.usable() || !text) return;
-        const my = ++this.token;
-        const go = () => {
-          this.waiting = false;
-          if (my !== this.token) return;
-          for (const c of this.chunks(text)) {
-            const u = new SpeechSynthesisUtterance(c);
-            if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; } else u.lang = 'bg-BG';
-            u.rate = 0.95;
-            speechSynthesis.speak(u);
-          }
-          this.startKeepAlive();
-        };
-        if (this.busy()) {
-          if (!interrupt) return;
-          speechSynthesis.cancel();
-          this.waiting = true;
-          setTimeout(go, 70); // iOS drops a speak() issued in the same tick as cancel()
-        } else {
-          go(); // synchronous -> works inside the Start tap (iOS unlock)
-        }
-      },
-      cancel() {
-        this.token++;
-        this.waiting = false;
-        if (this.ok) try { speechSynthesis.cancel(); } catch (e) {}
-        this.stopKeepAlive();
-      },
-      // Desktop Chrome stops long speech after ~15 s; pause/resume keeps it alive. Not used on mobile (breaks Android).
-      startKeepAlive() {
-        if (IS_IOS || IS_ANDROID || !/Chrome/.test(UA) || this.keepAlive) return;
-        this.keepAlive = setInterval(() => {
-          if (!speechSynthesis.speaking) return this.stopKeepAlive();
-          speechSynthesis.pause(); speechSynthesis.resume();
-        }, 10000);
-      },
-      stopKeepAlive() { if (this.keepAlive) { clearInterval(this.keepAlive); this.keepAlive = null; } }
-    };
 
     // ---------- Wake Lock ----------
     let wakeLock = null;
     async function requestWakeLock() {
+      if (NATIVE) { try { NATIVE.keepScreenOn(true); } catch (e) {} return; }
       if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
       try {
         wakeLock = await navigator.wakeLock.request('screen');
@@ -804,6 +725,7 @@
       } catch (e) { wakeLock = null; }
     }
     function releaseWakeLock() {
+      if (NATIVE) { try { NATIVE.keepScreenOn(false); } catch (e) {} }
       if (wakeLock) { const w = wakeLock; wakeLock = null; w.release().catch(() => {}); }
     }
 
@@ -827,14 +749,6 @@
         $('confirm-cancel').focus();
       });
     }
-    function renderVoiceNote() {
-      const n = $('voice-note');
-      let msg = '';
-      if (!Speech.ok) msg = 'Този браузър няма гласов синтез — ще чуваш само звуковите сигнали.';
-      else if (Speech.listed && !Speech.voice) msg = 'На телефона няма инсталиран български глас, затова гласът е изключен (сигналите работят). Добави го от Настройки → Достъпност/Език → Текст към говор.';
-      n.textContent = msg; n.classList.toggle('show', !!msg && data.settings.voice);
-    }
-
     // ---------- Render ----------
     function renderHome() {
       const streak = calcStreak();
@@ -859,14 +773,12 @@
         const a = Number(b.dataset.speed) === data.settings.speed;
         b.classList.toggle('active', a); b.setAttribute('aria-checked', a);
       });
-      $('toggle-voice').checked = data.settings.voice;
       $('toggle-rhythm').checked = data.settings.rhythm;
       $('toggle-sound').checked = data.settings.sound;
       $('toggle-haptic').checked = data.settings.haptic && CAN_VIBRATE;
       $('toggle-haptic').disabled = !CAN_VIBRATE;
       $('row-haptic').classList.toggle('disabled', !CAN_VIBRATE);
       if (!CAN_VIBRATE) $('haptic-sub').textContent = IS_IOS ? 'iPhone не позволява вибрация от уеб приложения' : 'Не се поддържа от този браузър';
-      renderVoiceNote();
     }
 
     function renderReferenceList() {
@@ -929,10 +841,9 @@
     document.querySelectorAll('#speed-seg button').forEach(b => b.addEventListener('click', () => {
       data.settings.speed = Number(b.dataset.speed); saveData(); renderHome(); renderReferenceList();
     }));
-    [['toggle-voice', 'voice'], ['toggle-rhythm', 'rhythm'], ['toggle-sound', 'sound'], ['toggle-haptic', 'haptic']].forEach(([id, key]) => {
+    [['toggle-rhythm', 'rhythm'], ['toggle-sound', 'sound'], ['toggle-haptic', 'haptic']].forEach(([id, key]) => {
       $(id).addEventListener('change', (e) => {
         data.settings[key] = e.target.checked; saveData();
-        if (key === 'voice') renderVoiceNote();
         if (key === 'haptic' && e.target.checked) vibrate(30);
       });
     });
@@ -949,6 +860,7 @@
       const payload = { app: 'norbekov-eyes', version: 2, exportedAt: new Date().toISOString(), sessions: data.sessions, settings: data.settings };
       const name = `norbekov-progress-${dateStr(new Date())}.json`;
       const json = JSON.stringify(payload, null, 2);
+      if (NATIVE) { try { NATIVE.saveFile(name, json); } catch (e) { toast('Експортът не успя'); } return; }
       try {
         const file = new File([json], name, { type: 'application/json' });
         if (IS_IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1042,7 +954,6 @@
       if (announce !== false) {
         playChime(st.isBlink ? 'blink' : 'start');
         vibrate(st.isBlink ? [30, 40, 30] : [60]);
-        Speech.say(st.voice);
       }
     }
 
@@ -1142,7 +1053,6 @@
       if (!data.settings.rhythm) return;
       tick(toneKind);
       if (CAN_VIBRATE && data.settings.haptic) vibrate(12);
-      if (!Speech.busy()) Speech.say(cue, { interrupt: false }); // never cut the instruction
     }
 
     // ----- Drawing -----
@@ -1214,13 +1124,11 @@
       S.last = performance.now();
       $('btn-play-pause').textContent = run ? 'Пауза' : 'Продължи';
       $('visual-ring').classList.toggle('paused', !run);
-      if (!run) Speech.cancel();
-      else if (!silent) { ensureAudio(); requestWakeLock(); }
+      if (run && !silent) { ensureAudio(); requestWakeLock(); }
     }
 
     function stopSession() {
       clearInterval(loopTimer); cancelAnimationFrame(rafId);
-      Speech.cancel();
       releaseWakeLock();
       overlay.classList.remove('open');
       $('visual-ring').classList.remove('paused');
@@ -1234,7 +1142,6 @@
       stopSession();
       playChime('finish');
       vibrate([60, 50, 100]);
-      Speech.say('Браво. Сесията е завършена.');
       $('finish-modal').classList.add('open');
     }
 
@@ -1274,7 +1181,7 @@
       muted = !muted;
       e.currentTarget.textContent = muted ? '🔇' : '🔊';
       e.currentTarget.setAttribute('aria-label', muted ? 'Пусни звука' : 'Спри звука');
-      if (muted) Speech.cancel(); else ensureAudio();
+      if (!muted) ensureAudio();
     });
 
     document.querySelectorAll('.feel-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -1285,12 +1192,11 @@
         finished = null;
       }
       $('finish-modal').classList.remove('open');
-      Speech.cancel();
       renderHome(); renderProgress();
       toast('Записано ✓');
     }));
 
-    // Backgrounding: JS timers and speech are suspended on mobile, so pause cleanly instead of desyncing.
+    // Backgrounding: JS timers are suspended on mobile, so pause cleanly instead of desyncing.
     document.addEventListener('visibilitychange', () => {
       if (!S) return;
       if (document.visibilityState === 'hidden') {
@@ -1302,10 +1208,26 @@
       }
     });
     window.addEventListener('resize', () => { if (S) sizeCanvas(); });
-    window.addEventListener('pagehide', () => Speech.cancel());
+
+    // ---------- Android APK: back button, update, version ----------
+    // Called by the native Back button. Returns true if the app handled it.
+    window.appBack = function () {
+      if ($('confirm-modal').classList.contains('open')) { $('confirm-cancel').click(); return true; }
+      if ($('finish-modal').classList.contains('open')) { return true; } // must pick a feeling
+      if (overlay.classList.contains('open')) { $('btn-close-session').click(); return true; }
+      const active = document.querySelector('.view.active');
+      if (active && active.id !== 'view-home') { showView('view-home'); return true; }
+      return false;
+    };
+    // Called by native when the activity goes to background.
+    window.appPause = function () { if (S && S.running) { S.autoPaused = true; setRunning(false, { silent: true }); } };
+    if (NATIVE) {
+      $('app-row').hidden = false;
+      try { $('app-version').textContent = 'Версия ' + NATIVE.version(); } catch (e) {}
+      $('btn-update').addEventListener('click', () => { try { NATIVE.checkUpdate(); } catch (e) {} });
+    }
 
     // ---------- Init ----------
-    Speech.init();
     renderHome();
     renderReferenceList();
     renderProgress();
