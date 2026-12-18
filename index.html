@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0F14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Норбеков Очи" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Норбеков — Очна Гимнастика</title>
+  <style>
+    :root {
+      --bg: #0B0F14;
+      --surface: #131A22;
+      --surface-2: #1A232E;
+      --border: #24303F;
+      --text: #F1F5F9;
+      --muted: #A3B1C2;
+      --accent: #38BDF8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #34D399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #F87171;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      height: 100%;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    button, label, .nav-btn, .mode-card, .seg button { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    button { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      background: var(--bg);
+    }
+
+    .view {
+      flex: 1;
+      overflow-y: auto;
+      padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 104px) 20px;
+      display: none;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+    .view.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; }
+    .header h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+    .header .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+    .streak-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--amber-soft); color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 15px; white-space: nowrap;
+    }
+
+    .today-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px 18px; display: flex; align-items: center; gap: 12px; margin-bottom: 18px;
+    }
+    .today-card.done { border-color: rgba(52, 211, 153, 0.35); background: linear-gradient(135deg, rgba(52, 211, 153, 0.1), var(--surface)); }
+    .today-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); display: grid; place-items: center; font-size: 22px; flex-shrink: 0; }
+    .today-card.done .today-icon { background: var(--green-soft); }
+    .today-title { font-weight: 600; font-size: 16px; }
+    .today-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+    .btn-primary {
+      width: 100%; border: none; border-radius: 18px;
+      background: linear-gradient(135deg, #38BDF8, #0EA5E9); color: #06131F;
+      font-size: 18px; font-weight: 700; padding: 19px 20px; min-height: 60px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+      transition: transform 0.12s ease, opacity 0.12s ease; margin-bottom: 26px;
+    }
+    .btn-primary:active { transform: scale(0.98); opacity: 0.92; }
+
+    .section-label {
+      font-size: 13px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted);
+      font-weight: 600; margin: 0 0 12px 2px;
+    }
+
+    .modes { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+    .mode-card {
+      width: 100%; text-align: left; color: var(--text);
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px;
+      padding: 15px 16px; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .mode-card.selected { border-color: var(--accent); background: linear-gradient(135deg, var(--accent-soft), var(--surface)); }
+    .mode-title { font-size: 17px; font-weight: 600; margin-bottom: 3px; }
+    .mode-desc { font-size: 14px; color: var(--muted); }
+    .mode-badge { background: var(--surface-2); color: var(--text); padding: 7px 11px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .mode-card.selected .mode-badge { background: var(--accent); color: #06131F; }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 22px; }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 14px 16px; min-height: 64px; border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-row.disabled { opacity: 0.45; cursor: default; }
+    .toggle-label { font-size: 16px; font-weight: 500; }
+    .toggle-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .switch { position: relative; width: 52px; height: 32px; flex-shrink: 0; }
+    .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+    .slider { position: absolute; inset: 0; background: #2A3748; border-radius: 999px; transition: 0.2s; pointer-events: none; }
+    .slider:before { content: ""; position: absolute; height: 26px; width: 26px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+    .switch input:focus-visible + .slider { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .seg-wrap { padding: 14px 16px 16px; }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 14px; margin-top: 10px; }
+    .seg button {
+      min-height: 46px; border: none; border-radius: 10px; background: transparent; color: var(--muted);
+      font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1.15;
+    }
+    .seg button small { display: block; font-size: 11px; font-weight: 600; opacity: 0.8; }
+    .seg button.active { background: var(--accent); color: #06131F; }
+
+    .note { font-size: 13px; color: var(--amber); background: var(--amber-soft); border-radius: 12px; padding: 10px 12px; margin: -8px 0 22px; display: none; line-height: 1.4; }
+    .note.show { display: block; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
+      background: rgba(11, 15, 20, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); display: flex;
+      padding: 6px 12px calc(var(--safe-bottom) + 6px) 12px; z-index: 20;
+    }
+    .nav-btn {
+      flex: 1; background: none; border: none; color: var(--muted); min-height: 56px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      font-size: 13px; font-weight: 600; cursor: pointer; border-radius: 12px;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn svg { width: 26px; height: 26px; }
+
+    /* Progress */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 8px; text-align: center; }
+    .stat-val { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat-val.accent { color: var(--accent); } .stat-val.amber { color: var(--amber); } .stat-val.green { color: var(--green); }
+    .stat-lbl { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .calendar-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 22px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 12px; }
+    .cal-day {
+      aspect-ratio: 1; border-radius: 10px; background: var(--surface-2); display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--muted); border: 1px solid transparent;
+    }
+    .cal-day.today { border-color: var(--accent); color: var(--text); }
+    .cal-day.done-clear { background: var(--green-soft); color: var(--green); border-color: rgba(52, 211, 153, 0.4); font-weight: 700; }
+    .cal-day.done-ok { background: var(--accent-soft); color: var(--accent); border-color: rgba(56, 189, 248, 0.4); font-weight: 700; }
+    .cal-day.done-tired { background: var(--amber-soft); color: var(--amber); border-color: rgba(245, 158, 11, 0.4); font-weight: 700; }
+    .cal-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
+    .cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+    .history-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .history-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hist-mode { font-weight: 600; font-size: 15px; }
+    .hist-date { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .hist-feel { font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+    .empty { color: var(--muted); font-size: 15px; text-align: center; padding: 18px 0; }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .btn-sec {
+      min-height: 50px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sec:active { background: var(--surface-2); }
+    .hint { font-size: 13px; color: var(--muted); margin: 0 2px 18px; line-height: 1.45; }
+    .btn-danger-ghost {
+      width: 100%; min-height: 50px; background: none; border: 1px solid rgba(248, 113, 113, 0.3); color: var(--red);
+      border-radius: 14px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Exercises list */
+    .ex-list { display: flex; flex-direction: column; gap: 10px; }
+    .ex-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+    .ex-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .ex-name { font-weight: 600; font-size: 16px; }
+    .ex-dur { font-size: 13px; color: var(--accent); background: var(--accent-soft); padding: 4px 9px; border-radius: 8px; font-weight: 600; white-space: nowrap; }
+    .ex-text { font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .tips { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; font-size: 14px; color: var(--muted); line-height: 1.55; }
+    .tips b { color: var(--text); }
+
+    /* Session overlay */
+    .session-overlay {
+      position: fixed; inset: 0; background: var(--bg); z-index: 50; display: none; flex-direction: column;
+      max-width: 480px; margin: 0 auto;
+      padding: calc(var(--safe-top) + 12px) 22px calc(var(--safe-bottom) + 18px) 22px;
+    }
+    .session-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+    .sess-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .icon-btn {
+      width: 52px; height: 52px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); font-size: 20px; display: grid; place-items: center; cursor: pointer;
+    }
+    .sess-step-text { font-size: 15px; font-weight: 600; color: var(--muted); }
+    .sess-progress-bar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .sess-progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s ease; }
+
+    .sess-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .visual-ring { position: relative; width: min(80vw, 330px, 42vh); aspect-ratio: 1; margin-bottom: 36px; }
+    .visual-ring canvas { width: 100%; height: 100%; display: block; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--border); }
+    .ring-timer {
+      position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+      background: rgba(11, 15, 20, 0.85); border: 1px solid var(--border); padding: 4px 14px; border-radius: 999px;
+      font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .paused-tag {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: none;
+      background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,0.35);
+      padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    }
+    .paused .paused-tag { display: block; }
+
+    .sess-badge {
+      display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+      padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; background: var(--accent-soft); color: var(--accent);
+    }
+    .sess-badge.blink { background: var(--green-soft); color: var(--green); }
+    .sess-title { font-size: 25px; font-weight: 700; margin: 0 0 8px 0; }
+    .sess-cue { font-size: 20px; font-weight: 700; color: var(--accent); min-height: 28px; margin-bottom: 6px; transition: opacity 0.2s; }
+    .sess-instr { font-size: 15px; color: var(--muted); line-height: 1.5; max-width: 330px; margin: 0; min-height: 46px; }
+
+    .sess-controls { display: grid; grid-template-columns: 64px 1fr 64px; gap: 12px; align-items: center; margin-top: 18px; }
+    .ctrl-sec { height: 60px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 20px; cursor: pointer; display: grid; place-items: center; }
+    .ctrl-sec:disabled { opacity: 0.35; cursor: default; }
+    .ctrl-main { height: 60px; border-radius: 16px; background: var(--accent); border: none; color: #06131F; font-size: 18px; font-weight: 700; cursor: pointer; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 8, 12, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      z-index: 60; display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 24px 20px; text-align: center; }
+    .modal-card h2 { margin: 8px 0 6px 0; font-size: 22px; }
+    .modal-card p { margin: 0 0 20px 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+    .feel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .feel-btn {
+      background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 16px; padding: 16px 6px; min-height: 96px;
+      color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      font-size: 14px; font-weight: 600;
+    }
+    .feel-btn:active { border-color: var(--accent); transform: scale(0.97); }
+    .feel-emoji { font-size: 30px; }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-ok { min-height: 50px; border-radius: 14px; border: none; background: var(--accent); color: #06131F; font-size: 16px; font-weight: 700; cursor: pointer; }
+    .btn-ok.danger { background: var(--red); color: #1A0606; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 90px); transform: translateX(-50%) translateY(20px);
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 12px 18px; border-radius: 14px;
+      font-size: 15px; font-weight: 600; z-index: 80; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      max-width: calc(100% - 40px); text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .view.active, .session-overlay.open { animation: none; }
+      .sess-progress-fill, .toast, .slider, .slider:before { transition: none; }
+    }
+    @media (max-height: 640px) {
+      .sess-instr { font-size: 14px; min-height: 0; }
+      .sess-title { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HOME -->
+    <section id="view-home" class="view active" aria-label="Начало">
+      <div class="header">
+        <div>
+          <h1>Очна гимнастика</h1>
+          <div class="sub">Метод на Норбеков</div>
+        </div>
+        <div class="streak-pill" id="home-streak">🔥 0 дни</div>
+      </div>
+
+      <div class="today-card" id="today-status-card">
+        <div class="today-icon" id="today-icon">👁️</div>
+        <div>
+          <div class="today-title" id="today-title">Днес още няма сесия</div>
+          <div class="today-sub" id="today-sub">Свали очилата, изправи гърба и се усмихни</div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btn-start-main" type="button">
+        <span aria-hidden="true">▶</span> <span id="btn-start-label">Започни Пълен Норбеков</span>
+      </button>
+
+      <div class="section-label">Избери режим</div>
+      <div class="modes" id="modes-container" role="radiogroup" aria-label="Режим">
+        <button type="button" class="mode-card selected" data-mode="full" role="radio" aria-checked="true">
+          <div>
+            <div class="mode-title">Пълен Норбеков</div>
+            <div class="mode-desc">Всички 8 упражнения + паузи за мигане</div>
+          </div>
+          <div class="mode-badge" data-badge="full">~7 мин</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="quick" role="radio" aria-checked="false">
+          <div>
+            <div class="mode-title">Бърз рестарт</div>
+            <div class="mode-desc">4 базови движения след екран</div>
+          </div>
+          <div class="mode-badge" data-badge="quick">~3 мин</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="palming" role="radio" aria-checked="false">
+          <div>
+            <div class="mode-title">Палминг &amp; Релакс</div>
+            <div class="mode-desc">Бързо мигане + дълбока почивка</div>
+          </div>
+          <div class="mode-badge" data-badge="palming">~2 мин</div>
+        </button>
+      </div>
+
+      <div class="section-label">Продължителност</div>
+      <div class="card">
+        <div class="seg-wrap">
+          <div class="toggle-sub">Колко дълго трае всяко упражнение (темпото остава същото)</div>
+          <div class="seg" id="speed-seg" role="radiogroup" aria-label="Продължителност">
+            <button type="button" data-speed="0.5" role="radio">0.5×<small>кратко</small></button>
+            <button type="button" data-speed="1" role="radio">1×<small>нормално</small></button>
+            <button type="button" data-speed="1.5" role="radio">1.5×<small>дълго</small></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">Водене (без да гледаш екрана)</div>
+      <div class="card">
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-label">Гласов гид (БГ)</div>
+            <div class="toggle-sub">Обявява всяко упражнение и паузите</div>
+          </div>
+          <span class="switch"><input type="checkbox" id="toggle-voice" /><span class="slider"></span></span>
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-label">Ритъм по време на упражнението</div>
+            <div class="toggle-sub">Тихи сигнали и „горе… долу“ в темпото на точката</div>
+          </div>
+          <span class="switch"><input type="checkbox" id="toggle-rhythm" /><span class="slider"></span></span>
+        </label>
+        <label class="toggle-row">
+          <div>
+            <div class="toggle-label">Звукови сигнали</div>
+            <div class="toggle-sub">Тонове за начало, край и ритъм</div>
+          </div>
+          <span class="switch"><input type="checkbox" id="toggle-sound" /><span class="slider"></span></span>
+        </label>
+        <label class="toggle-row" id="row-haptic">
+          <div>
+            <div class="toggle-label">Вибрация</div>
+            <div class="toggle-sub" id="haptic-sub">Усещаш смяната на упражнението</div>
+          </div>
+          <span class="switch"><input type="checkbox" id="toggle-haptic" /><span class="slider"></span></span>
+        </label>
+      </div>
+      <div class="note" id="voice-note"></div>
+    </section>
+
+    <!-- EXERCISES -->
+    <section id="view-list" class="view" aria-label="Упражнения">
+      <div class="header">
+        <div>
+          <h1>Упражнения</h1>
+          <div class="sub">Плавно, без напрежение</div>
+        </div>
+      </div>
+      <div class="tips">
+        <b>Преди да започнеш:</b> свали очилата/лещите, изправи гърба, главата е неподвижна — движат се само очите. Между упражненията мигай леко и бързо. При болка или замайване — спри.
+      </div>
+      <div class="ex-list" id="ex-reference-list"></div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section id="view-progress" class="view" aria-label="Прогрес">
+      <div class="header">
+        <div>
+          <h1>Прогрес</h1>
+          <div class="sub">Постоянството дава резултата</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-val amber" id="stat-streak">0</div><div class="stat-lbl">Поредни дни</div></div>
+        <div class="stat-box"><div class="stat-val accent" id="stat-sessions">0</div><div class="stat-lbl">Сесии</div></div>
+        <div class="stat-box"><div class="stat-val green" id="stat-minutes">0</div><div class="stat-lbl">Минути</div></div>
+      </div>
+
+      <div class="calendar-card">
+        <div class="section-label" style="margin-bottom:0;">Последните 14 дни</div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend">
+          <span><i style="background:var(--green)"></i>Бистри</span>
+          <span><i style="background:var(--accent)"></i>Добре</span>
+          <span><i style="background:var(--amber)"></i>Напрегнати</span>
+        </div>
+      </div>
+
+      <div class="section-label">Последни сесии</div>
+      <div class="history-list" id="history-list"></div>
+
+      <div class="section-label">Данни</div>
+      <div class="btn-row">
+        <button class="btn-sec" id="btn-export" type="button">⬇ Експорт</button>
+        <button class="btn-sec" id="btn-import" type="button">⬆ Импорт</button>
+      </div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden />
+      <p class="hint">Историята е само на този телефон. Пази си копие с „Експорт“ — ако браузърът се изчисти, го връщаш с „Импорт“ (сесиите се добавят, без повторения).</p>
+      <button class="btn-danger-ghost" id="btn-reset-data" type="button">Нулирай историята</button>
+    </section>
+
+    <!-- NAV -->
+    <nav class="bottom-nav" aria-label="Навигация">
+      <button class="nav-btn active" data-target="view-home" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Начало
+      </button>
+      <button class="nav-btn" data-target="view-list" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        Упражнения
+      </button>
+      <button class="nav-btn" data-target="view-progress" type="button">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Прогрес
+      </button>
+    </nav>
+
+    <!-- SESSION -->
+    <div class="session-overlay" id="session-overlay" role="dialog" aria-modal="true" aria-label="Сесия">
+      <div class="sess-top">
+        <button class="icon-btn" id="btn-close-session" type="button" aria-label="Затвори">✕</button>
+        <div class="sess-step-text" id="sess-step-text">1 / 8</div>
+        <button class="icon-btn" id="btn-mute-session" type="button" aria-label="Звук">🔊</button>
+      </div>
+      <div class="sess-progress-bar"><div class="sess-progress-fill" id="sess-progress-fill"></div></div>
+      <div class="sess-body">
+        <div class="visual-ring" id="visual-ring">
+          <canvas id="guide-canvas"></canvas>
+          <div class="paused-tag">Пауза</div>
+          <div class="ring-timer" id="sess-timer">00:30</div>
+        </div>
+        <div class="sess-badge" id="sess-badge">Упражнение</div>
+        <h2 class="sess-title" id="sess-title">Нагоре – Надолу</h2>
+        <div class="sess-cue" id="sess-cue" aria-live="polite"></div>
+        <p class="sess-instr" id="sess-instr"></p>
+      </div>
+      <div class="sess-controls">
+        <button class="ctrl-sec" id="btn-prev" type="button" aria-label="Предишно упражнение">⏮</button>
+        <button class="ctrl-main" id="btn-play-pause" type="button">Пауза</button>
+        <button class="ctrl-sec" id="btn-next" type="button" aria-label="Следващо упражнение">⏭</button>
+      </div>
+    </div>
+
+    <!-- FINISH -->
+    <div class="modal-backdrop" id="finish-modal" role="dialog" aria-modal="true" aria-labelledby="finish-title">
+      <div class="modal-card">
+        <div style="font-size:40px;" aria-hidden="true">🎉</div>
+        <h2 id="finish-title">Сесията е завършена!</h2>
+        <p>Как усещаш очите си точно сега?</p>
+        <div class="feel-grid">
+          <button class="feel-btn" data-feel="tired" type="button"><span class="feel-emoji">😫</span><span>Напрегнати</span></button>
+          <button class="feel-btn" data-feel="ok" type="button"><span class="feel-emoji">🙂</span><span>Добре</span></button>
+          <button class="feel-btn" data-feel="clear" type="button"><span class="feel-emoji">✨</span><span>Бистри</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRM -->
+    <div class="modal-backdrop" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-card">
+        <h2 id="confirm-title">Сигурен ли си?</h2>
+        <p id="confirm-text"></p>
+        <div class="modal-actions">
+          <button class="btn-sec" id="confirm-cancel" type="button">Отказ</button>
+          <button class="btn-ok" id="confirm-ok" type="button">Да</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ---------- Service worker ----------
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const UA = navigator.userAgent || '';
+    const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const IS_ANDROID = /Android/i.test(UA);
+    const CAN_VIBRATE = typeof navigator.vibrate === 'function' && !IS_IOS;
+
+    // ---------- Exercises ----------
+    // Motion is described either by waypoints (word -> move -> hold) or by a continuous curve.
+    // seg = seconds per waypoint move; unit = duration granularity (one full there-and-back cycle).
+    const D = 0.72;
+    const EXERCISES = [
+      { id: 'vertical', name: 'Нагоре – Надолу', base: 30, unit: 5, seg: 2.5, kind: 'way',
+        pts: [ { x: 0, y: -1, cue: 'горе', tone: 'up' }, { x: 0, y: 1, cue: 'долу', tone: 'down' } ],
+        instr: 'Движи само очите плавно нагоре и надолу. Главата остава неподвижна.',
+        voice: 'Нагоре и надолу. Движи само очите, плавно, без да местиш главата.' },
+      { id: 'horizontal', name: 'Наляво – Надясно', base: 30, unit: 5, seg: 2.5, kind: 'way',
+        pts: [ { x: -1, y: 0, cue: 'наляво', tone: 'left' }, { x: 1, y: 0, cue: 'надясно', tone: 'right' } ],
+        instr: 'Поглед максимално вляво, после вдясно — без напрежение.',
+        voice: 'Наляво и надясно. Плавно към едното ухо, после към другото.' },
+      { id: 'butterfly', name: 'Пеперуда', base: 40, unit: 20, seg: 2.5, kind: 'way', mirror: true,
+        pts: [ { x: -D, y: D, cue: 'долу вляво', tone: 'downleft' }, { x: D, y: -D, cue: 'горе вдясно', tone: 'upright' },
+               { x: D, y: D, cue: 'долу вдясно', tone: 'downright' }, { x: -D, y: -D, cue: 'горе вляво', tone: 'upleft' } ],
+        instr: 'Диагонали: долу-ляво, горе-дясно, долу-дясно, горе-ляво. На половината — обратно.',
+        voice: 'Пеперуда. Очертавай диагонали с очите. На половината посоката се сменя.' },
+      { id: 'infinity', name: 'Осмица (∞)', base: 40, unit: 16, period: 8, kind: 'infinity',
+        instr: 'Рисувай легнала осмица с максимална амплитуда. На половината — обратно.',
+        voice: 'Легнала осмица. Рисувай знака за безкрайност с очите. На половината посоката се сменя.' },
+      { id: 'circle', name: 'Циферблат', base: 40, unit: 20, period: 10, kind: 'circle',
+        instr: 'Бавен голям кръг по часовниковата стрелка. На половината — обратно.',
+        voice: 'Голям кръг. Върти бавно по часовниковата стрелка, на половината — обратно.' },
+      { id: 'nose', name: 'Към носа и напред', base: 30, unit: 12, seg: 3, kind: 'way',
+        pts: [ { x: 0, y: 0.55, s: 0.6, cue: 'към носа', tone: 'down' }, { x: 0, y: 0, s: 1.5, cue: 'напред', tone: 'far' },
+               { x: 0, y: -0.55, s: 0.6, cue: 'между веждите', tone: 'up' }, { x: 0, y: 0, s: 1.5, cue: 'напред', tone: 'far' } ],
+        instr: 'Към върха на носа → напред в далечината → между веждите → напред.',
+        voice: 'Към върха на носа, после напред в далечината, после между веждите.' },
+      { id: 'focus', name: 'Близко – Далечно', base: 45, unit: 6, seg: 3, kind: 'way',
+        pts: [ { x: 0, y: 0, s: 2.3, cue: 'близко', tone: 'near' }, { x: 0, y: 0, s: 0.45, cue: 'далече', tone: 'far' } ],
+        instr: 'Гледай палеца си на 30 см (3 сек), после далечен обект през прозореца (3 сек).',
+        voice: 'Близко и далечно. Погледни палеца си, после далеч през прозореца.' },
+      { id: 'palming', name: 'Палминг (почивка)', base: 120, unit: 1, min: 60, kind: 'palming',
+        instr: 'Разтрий длани да се затоплят, затвори очи и ги покрий без натиск. Дишай спокойно.',
+        voice: 'Палминг. Затопли дланите, затвори очи и ги покрий, без да натискаш. Дишай спокойно.' }
+    ];
+    const BLINK_STEP = { id: 'blink', name: 'Мигай бързо', kind: 'blink', isBlink: true, fixed: 6,
+      instr: 'Отпусни очите и мигай леко и бързо като крила на пеперуда.', voice: 'Мигай бързо и леко.' };
+
+    const MODES = {
+      full:    { label: 'Пълен Норбеков',   ids: ['vertical', 'horizontal', 'butterfly', 'infinity', 'circle', 'nose', 'focus', 'palming'] },
+      quick:   { label: 'Бърз рестарт',     ids: ['vertical', 'horizontal', 'circle', 'focus'] },
+      palming: { label: 'Палминг & Релакс', ids: ['palming'] }
+    };
+    const FEELS = ['clear', 'ok', 'tired'];
+    const FEEL_LABEL = { clear: '✨ Бистри', ok: '🙂 Добре', tired: '😫 Напрегнати' };
+
+    // ---------- Storage (same key as v1, settings migrated) ----------
+    const STORAGE_KEY = 'norbekov_pwa_data_v1';
+    const DEFAULT_SETTINGS = { voice: true, sound: true, haptic: true, rhythm: true, speed: 1, mode: 'full' };
+    let data = loadData();
+
+    function loadData() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) {}
+      const out = { version: 2, sessions: [], settings: { ...DEFAULT_SETTINGS } };
+      if (raw && typeof raw === 'object') {
+        if (Array.isArray(raw.sessions)) out.sessions = raw.sessions.map(cleanSession).filter(Boolean);
+        if (raw.settings && typeof raw.settings === 'object') {
+          for (const k of Object.keys(DEFAULT_SETTINGS)) {
+            if (typeof raw.settings[k] === typeof DEFAULT_SETTINGS[k]) out.settings[k] = raw.settings[k];
+          }
+        }
+      }
+      if (![0.5, 1, 1.5].includes(out.settings.speed)) out.settings.speed = 1;
+      if (!MODES[out.settings.mode]) out.settings.mode = 'full';
+      out.sessions.sort((a, b) => a.ts - b.ts);
+      return out;
+    }
+    function saveData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+      catch (e) { toast('Неуспешен запис — паметта на браузъра е пълна'); }
+    }
+    function dateStr(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function cleanSession(s) {
+      if (!s || typeof s !== 'object') return null;
+      const ts = Number(s.ts);
+      if (!Number.isFinite(ts) || ts < 1e12 || ts > 4e12) return null;
+      const date = (typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date)) ? s.date : dateStr(new Date(ts));
+      const dur = Number(s.durationSec);
+      return {
+        date, ts,
+        mode: MODES[s.mode] ? s.mode : 'full',
+        durationSec: Number.isFinite(dur) && dur >= 0 && dur < 86400 ? Math.round(dur) : 0,
+        feel: FEELS.includes(s.feel) ? s.feel : 'ok'
+      };
+    }
+
+    // ---------- Durations ----------
+    function exDuration(ex) {
+      if (ex.isBlink) return ex.fixed;
+      const sp = data.settings.speed;
+      const raw = ex.base * sp;
+      const d = Math.max(ex.unit, Math.round(raw / ex.unit) * ex.unit);
+      return Math.max(d, ex.min || 0);
+    }
+    function buildQueue(modeKey) {
+      const ids = MODES[modeKey].ids;
+      const list = [];
+      if (modeKey === 'palming') {
+        list.push({ ...BLINK_STEP, fixed: 15, name: 'Бързо мигане', instr: 'Мигай леко и бързо 15 секунди, за да отпуснеш клепачите.',
+          voice: 'Мигай леко и бързо, за да отпуснеш клепачите.' });
+      }
+      ids.forEach((id, idx) => {
+        const ex = EXERCISES.find(e => e.id === id);
+        list.push(ex);
+        if (idx < ids.length - 1) list.push(BLINK_STEP);
+      });
+      return list.map(st => ({ ...st, duration: exDuration(st) }));
+    }
+    function fmtMin(sec) {
+      const m = sec / 60;
+      return m < 1.5 ? '~1 мин' : '~' + (Math.round(m * 2) / 2).toString().replace('.', ',') + ' мин';
+    }
+
+    // ---------- Streak ----------
+    function calcStreak() {
+      const days = new Set(data.sessions.map(s => s.date));
+      if (!days.size) return 0;
+      const d = new Date(); d.setHours(12, 0, 0, 0);
+      if (!days.has(dateStr(d))) { d.setDate(d.getDate() - 1); if (!days.has(dateStr(d))) return 0; }
+      let n = 0;
+      while (days.has(dateStr(d))) { n++; d.setDate(d.getDate() - 1); }
+      return n;
+    }
+    function plDays(n) { return n === 1 ? 'ден' : 'дни'; }
+
+    // ---------- Audio ----------
+    let audioCtx = null;
+    let muted = false;
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+        // iOS: a sound must start inside the gesture to unlock output
+        const b = audioCtx.createBuffer(1, 1, 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = b; src.connect(audioCtx.destination); src.start(0);
+      } catch (e) {}
+    }
+    function soundOn() { return data.settings.sound && !muted && audioCtx && audioCtx.state === 'running'; }
+
+    function tone(freq, { dur = 0.45, gain = 0.14, type = 'sine', pan = 0, glideTo = null, at = 0 } = {}) {
+      if (!soundOn()) return;
+      const now = audioCtx.currentTime + at;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, now + dur * 0.4);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      if (pan && audioCtx.createStereoPanner) {
+        const p = audioCtx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(audioCtx.destination);
+      } else {
+        g.connect(audioCtx.destination);
+      }
+      osc.start(now); osc.stop(now + dur + 0.03);
+    }
+    function playChime(type) {
+      if (type === 'start') tone(523.25, { glideTo: 659.25 });
+      else if (type === 'blink') tone(440, { dur: 0.35, gain: 0.1 });
+      else { tone(523.25, { dur: 0.3 }); tone(659.25, { dur: 0.3, at: 0.15 }); tone(783.99, { dur: 0.45, at: 0.3 }); }
+    }
+    // Soft directional ticks: pitch = up/down, stereo pan = left/right, near/far = low/high
+    const TICKS = {
+      up:        { f: 880, pan: 0 },   down:      { f: 440, pan: 0 },
+      left:      { f: 620, pan: -0.8 }, right:    { f: 620, pan: 0.8 },
+      upleft:    { f: 880, pan: -0.7 }, upright:  { f: 880, pan: 0.7 },
+      downleft:  { f: 440, pan: -0.7 }, downright:{ f: 440, pan: 0.7 },
+      near:      { f: 330, pan: 0 },    far:      { f: 990, pan: 0 }
+    };
+    function tick(kind) {
+      const t = TICKS[kind]; if (!t) return;
+      tone(t.f, { dur: 0.16, gain: 0.07, type: 'triangle', pan: t.pan });
+    }
+    function vibrate(pattern) {
+      if (!data.settings.haptic || !CAN_VIBRATE || muted) return;
+      try { navigator.vibrate(pattern); } catch (e) {}
+    }
+
+    // ---------- Speech ----------
+    const Speech = {
+      ok: 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
+      voice: null, listed: false, token: 0, keepAlive: null,
+      init() {
+        if (!this.ok) return;
+        const pick = () => {
+          const vs = speechSynthesis.getVoices() || [];
+          if (!vs.length) return;
+          this.listed = true;
+          this.voice = vs.find(v => /^bg([-_]|$)/i.test(v.lang) && v.localService) || vs.find(v => /^bg([-_]|$)/i.test(v.lang)) || null;
+          renderVoiceNote();
+        };
+        pick();
+        if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', pick);
+        else speechSynthesis.onvoiceschanged = pick;
+      },
+      // No Bulgarian voice listed -> a foreign voice would mangle Cyrillic, so stay silent (tones still work).
+      usable() { return this.ok && data.settings.voice && !muted && !(this.listed && !this.voice); },
+      waiting: false,
+      busy() { return this.ok && (this.waiting || speechSynthesis.speaking || speechSynthesis.pending); },
+      // Short utterances: iOS/Android may cut long ones. (No regex lookbehind: it breaks iOS < 16.4.)
+      chunks(text) {
+        const sentences = text.match(/[^.!?…]+[.!?…]*/g) || [text];
+        const out = [];
+        for (const s of sentences) {
+          if (s.length <= 120) { out.push(s); continue; }
+          const parts = s.split(/,\s+/);
+          parts.forEach((p, i) => out.push(i < parts.length - 1 ? p + ',' : p));
+        }
+        return out.map(s => s.trim()).filter(Boolean);
+      },
+      say(text, { interrupt = true } = {}) {
+        if (!this.usable() || !text) return;
+        const my = ++this.token;
+        const go = () => {
+          this.waiting = false;
+          if (my !== this.token) return;
+          for (const c of this.chunks(text)) {
+            const u = new SpeechSynthesisUtterance(c);
+            if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; } else u.lang = 'bg-BG';
+            u.rate = 0.95;
+            speechSynthesis.speak(u);
+          }
+          this.startKeepAlive();
+        };
+        if (this.busy()) {
+          if (!interrupt) return;
+          speechSynthesis.cancel();
+          this.waiting = true;
+          setTimeout(go, 70); // iOS drops a speak() issued in the same tick as cancel()
+        } else {
+          go(); // synchronous -> works inside the Start tap (iOS unlock)
+        }
+      },
+      cancel() {
+        this.token++;
+        this.waiting = false;
+        if (this.ok) try { speechSynthesis.cancel(); } catch (e) {}
+        this.stopKeepAlive();
+      },
+      // Desktop Chrome stops long speech after ~15 s; pause/resume keeps it alive. Not used on mobile (breaks Android).
+      startKeepAlive() {
+        if (IS_IOS || IS_ANDROID || !/Chrome/.test(UA) || this.keepAlive) return;
+        this.keepAlive = setInterval(() => {
+          if (!speechSynthesis.speaking) return this.stopKeepAlive();
+          speechSynthesis.pause(); speechSynthesis.resume();
+        }, 10000);
+      },
+      stopKeepAlive() { if (this.keepAlive) { clearInterval(this.keepAlive); this.keepAlive = null; } }
+    };
+
+    // ---------- Wake Lock ----------
+    let wakeLock = null;
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (e) { wakeLock = null; }
+    }
+    function releaseWakeLock() {
+      if (wakeLock) { const w = wakeLock; wakeLock = null; w.release().catch(() => {}); }
+    }
+
+    // ---------- UI helpers ----------
+    let toastTimer = null;
+    function toast(msg) {
+      const t = $('toast'); t.textContent = msg; t.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+    function confirmBox({ title, text, ok = 'Да', cancel = 'Отказ', danger = false }) {
+      return new Promise(resolve => {
+        $('confirm-title').textContent = title;
+        $('confirm-text').textContent = text;
+        $('confirm-ok').textContent = ok;
+        $('confirm-cancel').textContent = cancel;
+        $('confirm-ok').classList.toggle('danger', danger);
+        const m = $('confirm-modal'); m.classList.add('open');
+        const done = (v) => { m.classList.remove('open'); $('confirm-ok').onclick = $('confirm-cancel').onclick = null; resolve(v); };
+        $('confirm-ok').onclick = () => done(true);
+        $('confirm-cancel').onclick = () => done(false);
+        $('confirm-cancel').focus();
+      });
+    }
+    function renderVoiceNote() {
+      const n = $('voice-note');
+      let msg = '';
+      if (!Speech.ok) msg = 'Този браузър няма гласов синтез — ще чуваш само звуковите сигнали.';
+      else if (Speech.listed && !Speech.voice) msg = 'На телефона няма инсталиран български глас, затова гласът е изключен (сигналите работят). Добави го от Настройки → Достъпност/Език → Текст към говор.';
+      n.textContent = msg; n.classList.toggle('show', !!msg && data.settings.voice);
+    }
+
+    // ---------- Render ----------
+    function renderHome() {
+      const streak = calcStreak();
+      $('home-streak').textContent = `🔥 ${streak} ${plDays(streak)}`;
+      const today = dateStr(new Date());
+      const n = data.sessions.filter(s => s.date === today).length;
+      $('today-status-card').classList.toggle('done', n > 0);
+      $('today-icon').textContent = n ? '✅' : '👁️';
+      $('today-title').textContent = n ? `Днес: ${n} ${n === 1 ? 'сесия' : 'сесии'}` : 'Днес още няма сесия';
+      $('today-sub').textContent = n ? 'Чудесно! Можеш да направиш и вечерна.' : 'Свали очилата, изправи гърба и се усмихни';
+
+      document.querySelectorAll('.mode-card').forEach(c => {
+        const sel = c.dataset.mode === data.settings.mode;
+        c.classList.toggle('selected', sel); c.setAttribute('aria-checked', sel);
+      });
+      for (const k of Object.keys(MODES)) {
+        const total = buildQueue(k).reduce((a, s) => a + s.duration, 0);
+        document.querySelector(`[data-badge="${k}"]`).textContent = fmtMin(total);
+      }
+      $('btn-start-label').textContent = 'Започни ' + MODES[data.settings.mode].label;
+      document.querySelectorAll('#speed-seg button').forEach(b => {
+        const a = Number(b.dataset.speed) === data.settings.speed;
+        b.classList.toggle('active', a); b.setAttribute('aria-checked', a);
+      });
+      $('toggle-voice').checked = data.settings.voice;
+      $('toggle-rhythm').checked = data.settings.rhythm;
+      $('toggle-sound').checked = data.settings.sound;
+      $('toggle-haptic').checked = data.settings.haptic && CAN_VIBRATE;
+      $('toggle-haptic').disabled = !CAN_VIBRATE;
+      $('row-haptic').classList.toggle('disabled', !CAN_VIBRATE);
+      if (!CAN_VIBRATE) $('haptic-sub').textContent = IS_IOS ? 'iPhone не позволява вибрация от уеб приложения' : 'Не се поддържа от този браузър';
+      renderVoiceNote();
+    }
+
+    function renderReferenceList() {
+      $('ex-reference-list').innerHTML = EXERCISES.map((ex, i) => `
+        <div class="ex-item">
+          <div class="ex-top">
+            <div class="ex-name">${i + 1}. ${ex.name}</div>
+            <div class="ex-dur">${exDuration(ex)} сек</div>
+          </div>
+          <div class="ex-text">${ex.instr}</div>
+        </div>`).join('');
+    }
+
+    function renderProgress() {
+      $('stat-streak').textContent = calcStreak();
+      $('stat-sessions').textContent = data.sessions.length;
+      $('stat-minutes').textContent = Math.round(data.sessions.reduce((a, s) => a + (s.durationSec || 0), 0) / 60);
+
+      const byDay = {};
+      for (const s of data.sessions) byDay[s.date] = s; // sorted by ts -> last of the day wins
+      const today = dateStr(new Date());
+      let html = '';
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
+        const ds = dateStr(d);
+        let cls = 'cal-day' + (ds === today ? ' today' : '');
+        const last = byDay[ds];
+        if (last) cls += last.feel === 'clear' ? ' done-clear' : last.feel === 'tired' ? ' done-tired' : ' done-ok';
+        html += `<div class="${cls}" title="${ds}">${d.getDate()}</div>`;
+      }
+      $('cal-grid').innerHTML = html;
+
+      const hist = $('history-list');
+      if (!data.sessions.length) { hist.innerHTML = '<div class="empty">Все още нямаш записани сесии.</div>'; return; }
+      hist.innerHTML = data.sessions.slice(-15).reverse().map(s => {
+        const dt = new Date(s.ts);
+        const when = dt.toLocaleDateString('bg-BG', { day: 'numeric', month: 'short' }) + ' • ' +
+                     dt.toLocaleTimeString('bg-BG', { hour: '2-digit', minute: '2-digit' });
+        const mins = Math.max(1, Math.round((s.durationSec || 60) / 60));
+        return `<div class="history-item">
+            <div><div class="hist-mode">${MODES[s.mode].label}</div><div class="hist-date">${when} • ${mins} мин</div></div>
+            <div class="hist-feel">${FEEL_LABEL[s.feel]}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ---------- Navigation & settings ----------
+    function showView(target) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.target === target));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === target));
+      if (target === 'view-progress') renderProgress();
+      if (target === 'view-home') renderHome();
+      if (target === 'view-list') renderReferenceList();
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.target)));
+
+    document.querySelectorAll('.mode-card').forEach(card => card.addEventListener('click', () => {
+      data.settings.mode = card.dataset.mode; saveData(); renderHome();
+    }));
+    document.querySelectorAll('#speed-seg button').forEach(b => b.addEventListener('click', () => {
+      data.settings.speed = Number(b.dataset.speed); saveData(); renderHome(); renderReferenceList();
+    }));
+    [['toggle-voice', 'voice'], ['toggle-rhythm', 'rhythm'], ['toggle-sound', 'sound'], ['toggle-haptic', 'haptic']].forEach(([id, key]) => {
+      $(id).addEventListener('change', (e) => {
+        data.settings[key] = e.target.checked; saveData();
+        if (key === 'voice') renderVoiceNote();
+        if (key === 'haptic' && e.target.checked) vibrate(30);
+      });
+    });
+
+    $('btn-reset-data').addEventListener('click', async () => {
+      if (!data.sessions.length) return toast('Историята вече е празна');
+      const ok = await confirmBox({ title: 'Нулиране', text: `Ще изтриеш ${data.sessions.length} записани сесии. Направи първо „Експорт“, ако искаш копие.`, ok: 'Изтрий', danger: true });
+      if (!ok) return;
+      data.sessions = []; saveData(); renderProgress(); renderHome(); toast('Историята е изтрита');
+    });
+
+    // ---------- Export / Import ----------
+    $('btn-export').addEventListener('click', async () => {
+      const payload = { app: 'norbekov-eyes', version: 2, exportedAt: new Date().toISOString(), sessions: data.sessions, settings: data.settings };
+      const name = `norbekov-progress-${dateStr(new Date())}.json`;
+      const json = JSON.stringify(payload, null, 2);
+      try {
+        const file = new File([json], name, { type: 'application/json' });
+        if (IS_IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Норбеков — прогрес' });
+          return;
+        }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast(`Експортирани ${data.sessions.length} сесии`);
+    });
+    $('btn-import').addEventListener('click', () => $('import-file').click());
+    $('import-file').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!f) return;
+      if (f.size > 5 * 1024 * 1024) return toast('Файлът е твърде голям');
+      let obj;
+      try { obj = JSON.parse(await f.text()); } catch (err) { return toast('Файлът не е валиден JSON'); }
+      const list = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.sessions) ? obj.sessions : null);
+      if (!list) return toast('Няма сесии в този файл');
+      const have = new Set(data.sessions.map(s => s.ts));
+      let added = 0, bad = 0;
+      for (const raw of list) {
+        const s = cleanSession(raw);
+        if (!s) { bad++; continue; }
+        if (have.has(s.ts)) continue;
+        have.add(s.ts); data.sessions.push(s); added++;
+      }
+      data.sessions.sort((a, b) => a.ts - b.ts);
+      saveData(); renderProgress(); renderHome();
+      toast(`Добавени ${added} сесии` + (bad ? `, пропуснати ${bad} невалидни` : '') + (added === 0 && !bad ? ' (всичко вече го има)' : ''));
+    });
+
+    // ---------- Session engine (timestamp based) ----------
+    const overlay = $('session-overlay');
+    const canvas = $('guide-canvas');
+    const ctx = canvas.getContext('2d');
+    let S = null;      // current session
+    let rafId = 0, loopTimer = 0;
+    let cssSize = 240, dpr = 1;
+
+    function sizeCanvas() {
+      const r = canvas.getBoundingClientRect();
+      cssSize = Math.max(120, Math.round(r.width || 240));
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.round(cssSize * dpr);
+      canvas.height = Math.round(cssSize * dpr);
+    }
+
+    function startSession() {
+      // Everything audio-related must start synchronously inside this tap (iOS).
+      ensureAudio();
+      const mode = data.settings.mode;
+      const queue = buildQueue(mode);
+      S = { mode, queue, idx: 0, t: 0, active: 0, running: true, last: performance.now(), cueKey: undefined, autoPaused: false, timerText: '' };
+      muted = false;
+      $('btn-mute-session').textContent = '🔊';
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      sizeCanvas();
+      requestWakeLock();
+      loadStep(0, true);
+      clearInterval(loopTimer);
+      loopTimer = setInterval(update, 200); // keeps time & cues going even if rAF is throttled
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function isExercise(i) { return S && S.queue[i] && !S.queue[i].isBlink; }
+
+    function loadStep(idx, announce) {
+      if (idx >= S.queue.length) return finishSession();
+      if (idx < 0) idx = 0;
+      S.idx = idx; S.t = 0; S.cueKey = undefined;
+      const st = S.queue[idx];
+      const exercises = S.queue.filter(s => !s.isBlink).length;
+      const num = S.queue.slice(0, idx + 1).filter(s => !s.isBlink).length;
+      $('sess-step-text').textContent = st.isBlink ? 'Пауза за мигане' : `${num} / ${exercises}`;
+      $('sess-progress-fill').style.width = `${(idx / S.queue.length) * 100}%`;
+      const badge = $('sess-badge');
+      badge.textContent = st.isBlink ? 'Почивка' : 'Упражнение';
+      badge.className = 'sess-badge' + (st.isBlink ? ' blink' : '');
+      $('sess-title').textContent = st.name;
+      $('sess-instr').textContent = st.instr;
+      $('sess-cue').textContent = '';
+      $('btn-prev').disabled = !S.queue.slice(0, idx).some(s => !s.isBlink);
+      updateTimerText(true);
+      if (announce !== false) {
+        playChime(st.isBlink ? 'blink' : 'start');
+        vibrate(st.isBlink ? [30, 40, 30] : [60]);
+        Speech.say(st.voice);
+      }
+    }
+
+    function updateTimerText(force) {
+      const st = S.queue[S.idx];
+      const left = Math.max(0, Math.ceil(st.duration - S.t - 1e-6));
+      const txt = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      if (force || txt !== S.timerText) { S.timerText = txt; $('sess-timer').textContent = txt; }
+    }
+
+    function update() {
+      if (!S) return;
+      const now = performance.now();
+      if (S.running) {
+        const dt = Math.min((now - S.last) / 1000, 1);
+        S.t += dt; S.active += dt;
+      }
+      S.last = now;
+      const st = S.queue[S.idx];
+      if (S.t >= st.duration) { loadStep(S.idx + 1); return; }
+      updateTimerText();
+      if (S.running) processCues(st);
+    }
+
+    function frame() {
+      if (!S) return;
+      update();
+      if (S) draw();
+      rafId = requestAnimationFrame(frame);
+    }
+
+    // ----- Motion model -----
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const ease = (u) => u * u * (3 - 2 * u);
+
+    function waypointState(st, t) {
+      const n = st.pts.length;
+      const k = Math.floor(t / st.seg);
+      const K = st.mirror ? Math.round((st.duration / 2) / st.seg) : Infinity;
+      const m = (j) => (j <= K ? j : 2 * K - j);
+      const idxOf = (j) => ((m(j) % n) + n) % n;
+      const to = st.pts[idxOf(k)];
+      const from = k === 0 ? { x: 0, y: 0, s: 1 } : st.pts[idxOf(k - 1)];
+      const u = ease(clamp01((t - k * st.seg) / (st.seg * 0.55))); // move in 55% of the segment, then hold
+      return {
+        x: from.x + (to.x - from.x) * u,
+        y: from.y + (to.y - from.y) * u,
+        s: (from.s || 1) + ((to.s || 1) - (from.s || 1)) * u,
+        key: 'w' + k, cue: to.cue, tone: to.tone
+      };
+    }
+
+    function mirroredAngle(st, t) {
+      const half = st.duration / 2;
+      const tt = t <= half ? t : 2 * half - t; // reverse direction at half, continuously
+      return (tt / st.period) * Math.PI * 2;
+    }
+
+    function curveState(st, t) {
+      const th = mirroredAngle(st, t);
+      if (st.kind === 'circle') {
+        const q = Math.floor(th / (Math.PI / 2) + 1e-9);
+        return { x: Math.sin(th) * 0.85, y: -Math.cos(th) * 0.85, s: 1, key: 'q' + q, q };
+      }
+      // infinity: x = sin(th), y = sin(2th); lobes' outer points at th = pi/2 (right) and 3pi/2 (left)
+      const k = Math.floor((th - Math.PI / 2) / Math.PI + 1e-9);
+      return { x: Math.sin(th) * 0.92, y: Math.sin(2 * th) * 0.45, s: 1, key: 'k' + k, k };
+    }
+
+    function motionState(st, t) {
+      if (st.kind === 'way') return waypointState(st, t);
+      if (st.kind === 'circle' || st.kind === 'infinity') return curveState(st, t);
+      return { x: 0, y: 0, s: 1, key: null };
+    }
+
+    function processCues(st) {
+      if (st.isBlink || st.kind === 'palming') return;
+      const ms = motionState(st, S.t);
+      if (ms.key === S.cueKey) return;
+      const prevKey = S.cueKey;
+      S.cueKey = ms.key;
+      let cue = null, toneKind = null;
+      if (st.kind === 'way') { cue = ms.cue; toneKind = ms.tone; }
+      else if (prevKey !== undefined) {
+        // a boundary was crossed between two curve sections
+        const a = parseInt(prevKey.slice(1), 10), b = parseInt(ms.key.slice(1), 10);
+        const p = Math.max(a, b);
+        if (st.kind === 'circle') {
+          const names = [['горе', 'up'], ['вдясно', 'right'], ['долу', 'down'], ['вляво', 'left']];
+          [cue, toneKind] = names[((p % 4) + 4) % 4];
+        } else {
+          [cue, toneKind] = (((p % 2) + 2) % 2 === 0) ? ['дясно', 'right'] : ['ляво', 'left'];
+        }
+      }
+      if (!cue) return;
+      $('sess-cue').textContent = cue;
+      if (!data.settings.rhythm) return;
+      tick(toneKind);
+      if (CAN_VIBRATE && data.settings.haptic) vibrate(12);
+      if (!Speech.busy()) Speech.say(cue, { interrupt: false }); // never cut the instruction
+    }
+
+    // ----- Drawing -----
+    function draw() {
+      const st = S.queue[S.idx];
+      const w = cssSize, c = w / 2, R = w * 0.36;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, w);
+      const t = S.t;
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(c - R, c); ctx.lineTo(c + R, c); ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 6]);
+      let color = [56, 189, 248];
+      let x = c, y = c, r = w * 0.06;
+
+      if (st.kind === 'way') {
+        if (st.id === 'vertical') { ctx.beginPath(); ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke(); }
+        else if (st.id === 'horizontal') { ctx.beginPath(); ctx.moveTo(c - R, c); ctx.lineTo(c + R, c); ctx.stroke(); }
+        else if (st.id === 'butterfly') {
+          ctx.beginPath();
+          st.pts.forEach((p, i) => { const px = c + p.x * R, py = c + p.y * R; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+          ctx.closePath(); ctx.stroke();
+        } else { // nose / focus: concentric guide rings
+          ctx.beginPath(); ctx.arc(c, c, R * 0.35, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(c, c, R * 0.8, 0, Math.PI * 2); ctx.stroke();
+        }
+        const ms = motionState(st, t);
+        x = c + ms.x * R; y = c + ms.y * R; r = w * 0.055 * ms.s;
+      } else if (st.kind === 'circle') {
+        ctx.beginPath(); ctx.arc(c, c, R * 0.85, 0, Math.PI * 2); ctx.stroke();
+        const ms = motionState(st, t); x = c + ms.x * R; y = c + ms.y * R;
+      } else if (st.kind === 'infinity') {
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 2 + 0.05; a += 0.05) {
+          const px = c + Math.sin(a) * R * 0.92, py = c + Math.sin(2 * a) * R * 0.45;
+          a ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.stroke();
+        const ms = motionState(st, t); x = c + ms.x * R; y = c + ms.y * R;
+      } else if (st.kind === 'blink') {
+        color = [52, 211, 153];
+        r = w * 0.04 + Math.abs(Math.sin(t * 6)) * w * 0.11;
+      } else if (st.kind === 'palming') {
+        color = [52, 211, 153];
+        r = w * 0.14 + ((Math.sin(t * (Math.PI * 2 / 8)) + 1) / 2) * w * 0.2; // ~8 s calm breath
+      }
+
+      ctx.setLineDash([]);
+      const glowR = r * 2.2;
+      const grad = ctx.createRadialGradient(x, y, 1, x, y, glowR);
+      grad.addColorStop(0, `rgba(${color[0]}, ${color[1]}, ${color[2]}, 0.95)`);
+      grad.addColorStop(1, `rgba(${color[0]}, ${color[1]}, ${color[2]}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(x, y, glowR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#F8FAFC';
+      ctx.beginPath(); ctx.arc(x, y, Math.min(r * 0.55, w * 0.07), 0, Math.PI * 2); ctx.fill();
+    }
+
+    // ----- Controls -----
+    function setRunning(run, { silent = false } = {}) {
+      if (!S) return;
+      S.running = run;
+      S.last = performance.now();
+      $('btn-play-pause').textContent = run ? 'Пауза' : 'Продължи';
+      $('visual-ring').classList.toggle('paused', !run);
+      if (!run) Speech.cancel();
+      else if (!silent) { ensureAudio(); requestWakeLock(); }
+    }
+
+    function stopSession() {
+      clearInterval(loopTimer); cancelAnimationFrame(rafId);
+      Speech.cancel();
+      releaseWakeLock();
+      overlay.classList.remove('open');
+      $('visual-ring').classList.remove('paused');
+      document.body.style.overflow = '';
+    }
+
+    let finished = null;
+    function finishSession() {
+      finished = { mode: S.mode, durationSec: Math.round(S.active) };
+      S = null;
+      stopSession();
+      playChime('finish');
+      vibrate([60, 50, 100]);
+      Speech.say('Браво. Сесията е завършена.');
+      $('finish-modal').classList.add('open');
+    }
+
+    $('btn-start-main').addEventListener('click', startSession);
+
+    $('btn-close-session').addEventListener('click', async () => {
+      if (!S) return stopSession();
+      if (S.active < 20) { S = null; return stopSession(); }
+      const wasRunning = S.running;
+      setRunning(false);
+      const ok = await confirmBox({ title: 'Да спрем ли?', text: 'Тази сесия няма да се запише в прогреса.', ok: 'Спри', cancel: 'Продължи', danger: true });
+      if (!S) return;
+      if (ok) { S = null; stopSession(); }
+      else if (wasRunning) setRunning(true);
+    });
+
+    $('btn-play-pause').addEventListener('click', () => {
+      if (!S) return;
+      S.autoPaused = false;
+      setRunning(!S.running);
+    });
+
+    function jump(dir) {
+      if (!S) return;
+      let i = S.idx + dir;
+      while (i >= 0 && i < S.queue.length && S.queue[i].isBlink) i += dir; // skip blink pauses when jumping
+      if (dir < 0 && i < 0) i = S.idx;
+      if (i >= S.queue.length) return finishSession();
+      ensureAudio();
+      loadStep(i);
+      if (!S.running) setRunning(true);
+    }
+    $('btn-prev').addEventListener('click', () => jump(-1));
+    $('btn-next').addEventListener('click', () => jump(1));
+
+    $('btn-mute-session').addEventListener('click', (e) => {
+      muted = !muted;
+      e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      e.currentTarget.setAttribute('aria-label', muted ? 'Пусни звука' : 'Спри звука');
+      if (muted) Speech.cancel(); else ensureAudio();
+    });
+
+    document.querySelectorAll('.feel-btn').forEach(btn => btn.addEventListener('click', () => {
+      if (finished) {
+        data.sessions.push({ date: dateStr(new Date()), ts: Date.now(), mode: finished.mode, durationSec: finished.durationSec, feel: btn.dataset.feel });
+        data.sessions.sort((a, b) => a.ts - b.ts);
+        saveData();
+        finished = null;
+      }
+      $('finish-modal').classList.remove('open');
+      Speech.cancel();
+      renderHome(); renderProgress();
+      toast('Записано ✓');
+    }));
+
+    // Backgrounding: JS timers and speech are suspended on mobile, so pause cleanly instead of desyncing.
+    document.addEventListener('visibilitychange', () => {
+      if (!S) return;
+      if (document.visibilityState === 'hidden') {
+        if (S.running) { S.autoPaused = true; setRunning(false, { silent: true }); }
+      } else {
+        requestWakeLock(); // the lock is always released when the page is hidden
+        S.last = performance.now();
+        if (S.autoPaused) toast('Паузирано, докато беше извън приложението');
+      }
+    });
+    window.addEventListener('resize', () => { if (S) sizeCanvas(); });
+    window.addEventListener('pagehide', () => Speech.cancel());
+
+    // ---------- Init ----------
+    Speech.init();
+    renderHome();
+    renderReferenceList();
+    renderProgress();
+  })();
+  </script>
+</body>
+</html>
