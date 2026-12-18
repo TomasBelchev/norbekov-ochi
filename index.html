@@ -434,7 +434,7 @@
         <button class="btn-sec" id="btn-import" type="button">⬆ Импорт</button>
       </div>
       <input type="file" id="import-file" accept="application/json,.json" hidden />
-      <p class="hint">Историята е само на този телефон. Пази си копие с „Експорт“ — ако браузърът се изчисти, го връщаш с „Импорт“ (сесиите се добавят, без повторения).</p>
+      <p class="hint" id="data-hint">Историята е само на този телефон. Пази си копие с „Експорт“ — ако браузърът се изчисти, го връщаш с „Импорт“ (сесиите се добавят, без повторения).</p>
       <button class="btn-danger-ghost" id="btn-reset-data" type="button">Нулирай историята</button>
       <div id="app-row" hidden>
         <div class="section-label" style="margin-top:22px">Приложение</div>
@@ -1223,6 +1223,7 @@
     window.appPause = function () { if (S && S.running) { S.autoPaused = true; setRunning(false, { silent: true }); } };
     if (NATIVE) {
       $('app-row').hidden = false;
+      $('data-hint').textContent = 'Историята е само на този телефон. Пази си копие с „Експорт“ (например в Drive) — ако изтриеш приложението, я връщаш с „Импорт“ (сесиите се добавят, без повторения).';
       try { $('app-version').textContent = 'Версия ' + NATIVE.version(); } catch (e) {}
       $('btn-update').addEventListener('click', () => { try { NATIVE.checkUpdate(); } catch (e) {} });
     }
